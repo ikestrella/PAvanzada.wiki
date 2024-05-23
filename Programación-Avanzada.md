@@ -1,14 +1,17 @@
-# Proyecto de investigación - Primer bimestre
-## Concurrencia Scala
+# Proyecto de Investigación - Primer Bimestre
+## Concurrencia en Scala
+
 La actividad consiste en realizar una búsqueda de información sobre los modelos de programación concurrente que utilizan otros lenguajes de programación y comprender sus similitudes y diferencias con el modelo que usa el lenguaje que está estudiando (Java, que se basa en Threads). El lenguaje asignado es Scala, en el cual se hará la multiplicación de dos matrices usando hilos.
 
-![image](https://github.com/ikestrella/PAvanzada/assets/115649439/0341a46f-e9b8-4af7-8467-d33c7fbbd69c)
+### Comparativa de Concurrencia: Java vs. Scala
 
-En Java, los hilos se gestionan explícitamente mediante la creación de instancias de la clase Thread o mediante la implementación de la interfaz Runnable. La gestión de hilos en Java es más manual y requiere un control más detallado sobre la creación, inicio y sincronización de los hilos. En comparación, Scala proporciona una abstracción más alta a través de Future, lo que simplifica la programación concurrente al manejar la creación y la sincronización de hilos de manera implícita.
+En Java, los hilos se gestionan explícitamente mediante la creación de instancias de la clase `Thread` o mediante la implementación de la interfaz `Runnable`. La gestión de hilos en Java es más manual y requiere un control más detallado sobre la creación, inicio y sincronización de los hilos.
 
-### Código Scala Hilos con Future
+En comparación, Scala proporciona una abstracción más alta a través de `Future`, lo que simplifica la programación concurrente al manejar la creación y la sincronización de hilos de manera implícita.
 
-Como ejemplo vamos a implementar un código de multiplicación de matrices, en el cual vamos a hacer el uso de hilos vamos a usar los siguientes imports:
+### Ejemplo de Multiplicación de Matrices en Scala con Future
+
+Para ilustrar la concurrencia en Scala, vamos a implementar un código de multiplicación de matrices utilizando `Future`. Primero, importamos las librerías necesarias:
 
 ```scala
 import scala.concurrent._
@@ -17,6 +20,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 ```
 
 Dadas las matrices:
+
 ```scala
 val a = Array(
   Array(1, 2, 3),
@@ -30,7 +34,7 @@ val b = Array(
 )
 ```
 
-creamos la función para hacer la multiplicacion, la cual retorna un Array[Array[Int]] el cual es el resultado
+Creamos la función para realizar la multiplicación, la cual retorna un `Array[Array[Int]]` que es el resultado:
 
 ```scala
 def multiplyMatrices(a: Array[Array[Int]], b: Array[Array[Int]]): Array[Array[Int]] = {
@@ -41,15 +45,17 @@ def multiplyMatrices(a: Array[Array[Int]], b: Array[Array[Int]]): Array[Array[In
 
   val resultado = Array.ofDim[Int](rowsA, colsB)
 
-  if (colsA == rowsB){
-    val futures = for
+  if (colsA == rowsB) {
+    val futures = for {
       i <- (0 until rowsA)
       j <- (0 until colsB)
-    yield Future:
+    } yield Future {
       var sum = 0
-      for k <- (0 until colsA) do
+      for (k <- 0 until colsA) {
         sum += a(i)(k) * b(k)(j)
+      }
       resultado(i)(j) = sum
+    }
     // Espera que se completen los hilos
     Await.result(Future.sequence(futures), Duration.Inf)
   }
@@ -57,33 +63,54 @@ def multiplyMatrices(a: Array[Array[Int]], b: Array[Array[Int]]): Array[Array[In
 }
 ```
 
-Las variables rowsA, rowsB, colsA, colsB y resultado el cual va a tomar la longitud de rowsA y colsB. 
+Las variables `rowsA`, `rowsB`, `colsA` y `colsB` definen las dimensiones de las matrices, y `resultado` es la matriz que contendrá el resultado de la multiplicación.
 
-Después verificamos si la fila de la matriz B es igual a la columna de la matrizA ya que es una multiplicación y es necesario verificar esto para hacer una multiplicación.
+Después, verificamos si la columna de la matriz `A` es igual a la fila de la matriz `B`, ya que esto es necesario para realizar la multiplicación de matrices.
 
 ```scala
-val futures = for
-      i <- (0 until rowsA)
-      j <- (0 until colsB)
-    yield Future:
-      var sum = 0
-      for k <- (0 until colsA) do
-        sum += a(i)(k) * b(k)(j)
-      resultado(i)(j) = sum
-    // Espera que se completen los hilos
-    Await.result(Future.sequence(futures), Duration.Inf)
+val futures = for {
+  i <- (0 until rowsA)
+  j <- (0 until colsB)
+} yield Future {
+  var sum = 0
+  for (k <- 0 until colsA) {
+    sum += a(i)(k) * b(k)(j)
+  }
+  resultado(i)(j) = sum
+}
+Await.result(Future.sequence(futures), Duration.Inf)
 ```
 
-dentro de esta condición creamos una variable futures en el que se van a crear los hilos los cuales van a hacer la multiplicación, y una vez realizada la multiplicación va asignando los valores a la variable resultado.
-
-
+Dentro de esta condición, creamos una variable `futures` que contendrá los hilos encargados de realizar la multiplicación. Una vez realizada la multiplicación, los valores se asignan a la variable `resultado`.
 
 ## Conclusión
 
-Ambos lenguajes permiten la programación concurrente, pero utilizan modelos diferentes. Scala, con su uso de Future y ExecutionContext, proporciona una manera más simplificada y abstracta para manejar la concurrencia, mientras que Java ofrece un control más explícito y detallado mediante el uso directo de hilos y ejecutores (Executors).
+Ambos lenguajes permiten la programación concurrente, pero utilizan modelos diferentes. Scala, con su uso de `Future` y `ExecutionContext`, proporciona una manera más simplificada y abstracta para manejar la concurrencia, mientras que Java ofrece un control más explícito y detallado mediante el uso directo de hilos y ejecutores (`Executors`).
 
-- Data race condition
-- Deadlock
-- Livelock
-- Resource starvation
-- Priority inversion.
+## Como solucionar problemas de hilos en Scala.
+
+
+### Data Race Condition.
+
+
+En Scala, las condiciones de carrera se pueden mitigar mediante el uso de estructuras inmutables y el modelo de actores (Actors). Los actores encapsulan el estado y solo se comunican a través de mensajes, asegurando que no haya acceso concurrente a variables compartidas.
+
+### Deadlock.
+
+
+Los interbloqueos se pueden evitar en Scala mediante la programación funcional y el uso de Futures combinados con estructuras inmutables. Los Futures no requieren bloqueo explícito y permiten la composición de tareas asincrónicas sin necesidad de bloquear recursos.
+
+### Livelock.
+
+
+El livelock se puede mitigar en Scala mediante el diseño cuidadoso de algoritmos concurrentes y evitando dependencias circulares en el paso de mensajes. Los actores en Akka pueden ayudar a prevenir el livelock mediante el uso de patrones de manejo de mensajes que aseguren el progreso.
+
+### Resource Starvation.
+
+
+La inanición de recursos se puede mitigar en Scala usando ExecutionContext correctamente configurados y evitando bloqueos prolongados. Scala permite definir ExecutionContext personalizados que pueden gestionar la asignación de recursos de manera más equitativa.
+
+### **Priority Inversion**.
+
+
+La inversión de prioridad se puede abordar en Scala asegurando que los hilos de alta prioridad no se bloqueen innecesariamente esperando hilos de baja prioridad. Aunque Scala no proporciona mecanismos directos para manejar la inversión de prioridad, el uso de actores y Futures puede ayudar a evitar este problema al diseñar aplicaciones concurrentes de manera que minimicen las dependencias entre tareas de diferentes prioridades.
